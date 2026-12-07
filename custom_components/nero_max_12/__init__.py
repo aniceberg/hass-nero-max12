@@ -8,7 +8,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 from serialx import SerialException
 
@@ -51,6 +51,12 @@ class XantechData:
         self.amp_type = amp_type
         self.sources = sources
         self.enable_audio_controls = enable_audio_controls
+
+
+def _amp_name(entry: ConfigEntry) -> str:
+    """Return the amp name used in device identifiers and unique_ids."""
+    port_name = port_label(entry.data[CONF_PORT])
+    return f'{entry.data[CONF_AMP_TYPE]}_{port_name}'.replace('/', '_')
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -97,7 +103,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: XantechConfigEntry) -> b
     LOG.info('Connected to %s amplifier at %s', amp_type, shown_port)
 
     # create coordinator
-    amp_name = f'{amp_type}_{shown_port}'.replace('/', '_')
+    amp_name = _amp_name(entry)
     coordinator = XantechCoordinator(
         hass,
         amp,
@@ -143,6 +149,17 @@ async def async_unload_entry(hass: HomeAssistant, entry: XantechConfigEntry) -> 
             hass.services.async_remove(DOMAIN, service)
 
     return unload_ok
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: XantechConfigEntry, device_entry: dr.DeviceEntry
+) -> bool:
+    """Allow removing a device unless it is the amp this entry currently controls.
+
+    Changing the amp's port (for example after its IP address changes) leaves the
+    old device behind in the registry; this lets users delete it from the UI.
+    """
+    return (DOMAIN, _amp_name(entry)) not in device_entry.identifiers
 
 
 async def async_update_options(hass: HomeAssistant, entry: XantechConfigEntry) -> None:
