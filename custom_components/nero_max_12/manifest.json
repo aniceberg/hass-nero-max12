@@ -1,7 +1,7 @@
 {
     "domain": "nero_max_12",
     "name": "Nero MAX 12",
-    "version": "0.4.0-nero.1",
+    "version": "0.4.0-nero.2",
     "documentation": "https://github.com/aniceberg/hass-nero-max12",
     "issue_tracker": "https://github.com/aniceberg/hass-nero-max12/issues",
     "requirements": ["pyxantech>=0.11.0", "pyserial>=3.5"],
